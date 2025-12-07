@@ -188,4 +188,46 @@ python main.py --model bert-base-uncased --epochs 3 --batch-size 64
 
 ---
 
+## Overfitting Prevention
+
+### Required Tests
+- Train/val accuracy gap < 10%
+- Early stopping on validation loss
+- Learning rate finder test
+- Dropout impact verification
+
+### Key Checks
+```python
+# Monitor train/val gap during fine-tuning
+for epoch in range(num_epochs):
+    train_loss = train_one_epoch(model, train_loader)
+    val_loss, val_acc = evaluate(model, val_loader)
+
+    # Log for analysis
+    gap = train_acc - val_acc
+    assert gap < 0.10, f"Overfitting at epoch {epoch}: gap={gap:.3f}"
+
+# Early stopping for transformers
+from transformers import EarlyStoppingCallback
+
+trainer = Trainer(
+    model=model,
+    callbacks=[
+        EarlyStoppingCallback(
+            early_stopping_patience=3,
+            early_stopping_threshold=0.001
+        )
+    ]
+)
+```
+
+### BERT-Specific Overfitting Prevention
+- Use smaller learning rates (2e-5 to 5e-5)
+- Fine-tune for few epochs (2-4 typical)
+- Apply dropout to classification head
+- Use weight decay (0.01)
+- Gradient clipping (max_norm=1.0)
+
+---
+
 ## Status: NOT STARTED
