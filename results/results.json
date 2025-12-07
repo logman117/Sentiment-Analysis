@@ -1,0 +1,21 @@
+{
+  "best_params": {
+    "model_name": "bert-base-uncased",
+    "learning_rate": 2.2160216797992754e-05,
+    "batch_size": 32,
+    "num_epochs": 4,
+    "max_length": 256,
+    "dropout": 0.24262775827765254,
+    "weight_decay": 0.001199635769981162
+  },
+  "best_f1": 0.9297297297297298,
+  "test_accuracy": 0.876,
+  "test_f1": 0.0,
+  "test_precision": 0.0,
+  "test_recall": 0.0,
+  "inference_time_ms": 7.266873998451047,
+  "training_time_min": 5.816186932722728,
+  "targets_met": {
+    "Accuracy > 92%": false,
+    "F1 > 0.91": false,
+    "Inference < 15ms": 
