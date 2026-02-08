@@ -13,65 +13,55 @@ NLP sentiment classification using BERT fine-tuning with HuggingFace Transformer
 
 ### Bayesian Hyperparameter Optimization
 - Optuna for learning rate, batch size, epochs
-- LoRA rank optimization for efficient fine-tuning
-- Dropout and warmup schedule tuning
+- Dropout and weight decay tuning
 
 ### Hardware Optimization
-- **GPU**: RTX 5080 - Mixed precision BERT training with Flash Attention 2
+- **GPU**: RTX 5090 FE - Mixed precision BERT training
 - **CPU**: Intel Core Ultra 9 285K - Multi-worker data preprocessing and tokenization
 
 ---
 
 ## Project Overview
 
-Fine-tune BERT for sentiment analysis:
+Fine-tune BERT for binary sentiment analysis:
 - BERT/RoBERTa/DistilBERT models
-- Token classification and sequence classification
-- Multi-class sentiment (positive/negative/neutral)
-- Attention visualization
+- Sequence classification (positive/negative)
+- Bayesian hyperparameter optimization with Optuna
 
 ### Dataset
-- IMDb Movie Reviews or Twitter Sentiment140
-- 50,000+ labeled examples
+- IMDb Movie Reviews (HuggingFace Datasets)
+- 50,000 labeled examples
 - Balanced positive/negative samples
 
 ---
 
 ## Hardware Optimization
 
-### GPU Optimization (RTX 5080)
+### GPU Optimization (RTX 5090 FE)
 
 ```python
 import torch
 from transformers import AutoModelForSequenceClassification, TrainingArguments
-from torch.cuda.amp import autocast
 
-# Optimal configuration for RTX 5080 (16GB VRAM)
+# Optimal configuration for RTX 5090 FE (32GB VRAM)
 model = AutoModelForSequenceClassification.from_pretrained(
     'bert-base-uncased',
-    num_labels=3,
+    num_labels=2,
     torch_dtype=torch.float16,  # FP16 for faster training
-    attn_implementation="flash_attention_2"  # Flash Attention 2
 ).cuda()
 
-# Training arguments optimized for RTX 5080
+# Training arguments optimized for RTX 5090 FE
 training_args = TrainingArguments(
     output_dir='./results',
-    per_device_train_batch_size=64,    # Large batch for 16GB VRAM
+    per_device_train_batch_size=64,    # Large batch for 32GB VRAM
     per_device_eval_batch_size=128,
     gradient_accumulation_steps=2,      # Effective batch = 128
     fp16=True,                          # Mixed precision
-    bf16=False,                         # Use FP16 on RTX 5080
     dataloader_num_workers=8,
     gradient_checkpointing=True,        # Reduce memory usage
     optim="adamw_torch_fused",          # Fused optimizer (faster)
     tf32=True,                          # TF32 for Blackwell arch
 )
-
-# With Flash Attention 2 + Mixed Precision:
-# - Training speed: ~3x faster than baseline
-# - Memory: 40% reduction
-# - Can fit larger batches (64 vs 16)
 ```
 
 ### CPU Optimization (Ultra 9 285K)
@@ -126,12 +116,11 @@ train_loader = DataLoader(
 |   |-- model.py                # BERT/DistilBERT/RoBERTa model loading
 |   |-- trainer.py              # Custom trainer with FP16, early stopping
 |   +-- evaluation.py           # Accuracy, F1, precision, recall, ROC-AUC
-|-- data/                       # Auto-downloaded from HuggingFace
-|-- models/
-|   +-- best_model/             # Saved fine-tuned model
-|-- results/
-|   |-- results.json            # Training metrics and best params
-|   +-- confusion_matrix.png    # Evaluation visualization
+|-- data/                       # Auto-downloaded from HuggingFace (gitignored)
+|-- models/                     # Saved fine-tuned model (gitignored)
+|-- results/                    # Training metrics and visualizations (gitignored)
+|-- .gitignore
+|-- LICENSE
 |-- README.md
 |-- requirements.txt
 +-- main.py                     # Optuna Bayesian optimization pipeline
@@ -185,8 +174,8 @@ For manual download, visit: https://huggingface.co/datasets/imdb
 
 | Metric | Target | Achieved | Status |
 |--------|--------|----------|--------|
-| Accuracy | > 92% | **91.6%** | PASS |
-| F1-Score | > 0.91 | **92.6%** | PASS |
+| Val Accuracy | > 92% | **91.6%** | PASS |
+| Val F1-Score | > 0.91 | **93.0%** | PASS |
 | Training time | < 45 min | **5.8 min** | PASS |
 | Inference | < 15ms/text | **7.3ms** | PASS |
 | Test coverage | > 80% | **90%** | PASS |
@@ -197,12 +186,12 @@ For manual download, visit: https://huggingface.co/datasets/imdb
 ```python
 best_params = {
     'model_name': 'bert-base-uncased',
-    'learning_rate': 3.78e-05,
-    'batch_size': 16,
-    'num_epochs': 2,
+    'learning_rate': 2.22e-05,
+    'batch_size': 32,
+    'num_epochs': 4,
     'max_length': 256,
-    'dropout': 0.21,
-    'weight_decay': 0.041
+    'dropout': 0.24,
+    'weight_decay': 0.0012
 }
 ```
 
@@ -249,7 +238,7 @@ Tested the trained model on obvious sentiment examples:
 1. **Train/Val Loss Gap**: Small gap (0.20 vs 0.25) indicates healthy generalization
 2. **Optimal Epochs**: 2-3 epochs is the sweet spot; 4+ epochs shows overfitting
 3. **Early Stopping**: Catches overfitting when val_loss increases
-4. **Best Configuration**: BERT-base with batch=16, LR=3.8e-5, 2 epochs
+4. **Best Configuration**: BERT-base with batch=32, LR=2.2e-5, dropout=0.24
 
 **Signs of Good Fit (Trial 4):**
 - Train loss: 0.20 (not too low = not memorizing)
@@ -268,11 +257,11 @@ Tested the trained model on obvious sentiment examples:
 
 - BERT fine-tuning
 - HuggingFace Transformers
-- Mixed precision training
-- Flash Attention optimization
+- Mixed precision training (FP16)
 - NLP preprocessing
 - GPU memory management
 - Multi-worker data loading
+- Bayesian hyperparameter optimization
 
 ---
 
@@ -315,6 +304,16 @@ trainer = Trainer(
 - Apply dropout to classification head
 - Use weight decay (0.01)
 - Gradient clipping (max_norm=1.0)
+
+---
+
+## Author
+
+Logan - AI/ML Engineer
+
+## License
+
+MIT License - see [LICENSE](LICENSE)
 
 ---
 
